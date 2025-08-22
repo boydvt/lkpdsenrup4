@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Kuis Seni Rupa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    /* Anti copas */
+    body {
+      -webkit-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(to right, #e0c3fc, #8ec5fc);
+    }
+    /* Supaya smooth scroll di iOS */
+    #quiz-container {
+      -webkit-overflow-scrolling: touch;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-fadeIn { animation: fadeIn 0.5s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+  <!-- Form Nama & Kelas -->
+  <div id="start-screen" class="text-center space-y-4 w-full max-w-md">
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-purple-700">Kuis Seni Rupa 🎨</h1>
+    <input id="nama" type="text" placeholder="Masukkan Nama" class="px-4 py-3 rounded-xl border w-full text-center text-base sm:text-lg">
+    <input id="kelas" type="text" placeholder="Masukkan Kelas" class="px-4 py-3 rounded-xl border w-full text-center text-base sm:text-lg">
+    <button onclick="startQuiz()" class="px-6 py-3 w-full bg-gradient-to-r from-pink-500 to-purple-600 text-white rounded-full font-bold shadow hover:scale-105 transition text-base sm:text-lg">Mulai</button>
+  </div>
+
+  <!-- Kontainer Kuis -->
+  <div id="quiz-container" class="hidden max-w-3xl w-full bg-white/90 backdrop-blur p-4 sm:p-6 rounded-2xl shadow-xl space-y-6 overflow-y-auto max-h-screen">
+    <h2 class="text-xl sm:text-2xl font-bold text-center text-purple-700 mb-4">Jawab Semua Pertanyaan</h2>
+    <div id="questions" class="space-y-6"></div>
+    <button onclick="finishQuiz()" class="w-full py-3 bg-purple-600 text-white rounded-xl shadow hover:scale-105 transition font-bold text-base sm:text-lg">Selesai</button>
+  </div>
+
+  <!-- Overlay Skor Akhir -->
+  <div id="score-overlay" class="hidden fixed inset-0 flex flex-col items-center justify-center z-50 h-screen">
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-md"></div>
+    <div class="relative bg-white rounded-3xl shadow-2xl p-6 sm:p-10 text-center w-11/12 max-w-lg animate-fadeIn">
+      <h2 class="text-2xl sm:text-4xl font-bold text-gray-700 mb-2" id="playerName"></h2>
+      <h3 class="text-lg sm:text-2xl text-gray-500 mb-6" id="playerClass"></h3>
+      <div class="text-[70px] sm:text-[120px] font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-purple-600 drop-shadow-lg mb-6 leading-none" id="finalScore"></div>
+      <p class="text-xl sm:text-3xl font-semibold" id="motivasi"></p>
+      <button onclick="resetQuiz()" class="mt-8 px-6 py-3 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold shadow-lg hover:scale-105 transition w-full sm:w-auto">Coba Lagi</button>
+    </div>
+  </div>
+
+<script>
+  // Daftar soal (30 soal)
+  const questions = [
+    {q: "Seni rupa yang hanya memiliki panjang dan lebar disebut…", options: ["Dua dimensi","Tiga dimensi","Dekoratif","Abstrak"], answer: 0},
+    {q: "Patung, keramik, dan arsitektur termasuk karya seni rupa…", options: ["Dua dimensi","Tiga dimensi","Terapan","Murni"], answer: 1},
+    {q: "Fungsi utama seni rupa terapan adalah…", options: ["Hanya untuk pajangan","Sebagai media ekspresi","Untuk memenuhi kebutuhan sehari-hari","Untuk koleksi pribadi"], answer: 2},
+    {q: "Teknik menggambar titik-titik kecil untuk membentuk gambar disebut…", options: ["Arsir","Pointilis","Dusel","Blok"], answer: 1},
+    {q: "Unsur seni rupa yang berfungsi untuk memberi kesan nyata pada permukaan benda adalah…", options: ["Garis","Tekstur","Warna","Ruang"], answer: 1},
+    {q: "Perpaduan unsur garis dan bidang akan menghasilkan…", options: ["Tekstur","Bentuk","Ruang","Cahaya"], answer: 1},
+    {q: "Alat yang digunakan untuk menghaluskan arsiran pada gambar adalah…", options: ["Kuas","Pensil warna","Penghapus","Tisu atau kapas"], answer: 3},
+    {q: "Warna yang terbentuk dari campuran dua warna primer disebut…", options: ["Warna sekunder","Warna primer","Warna tersier","Warna netral"], answer: 0},
+    {q: "Teknik menggambar dengan menutup seluruh bidang gambar menggunakan satu warna rata disebut…", options: ["Pointilis","Arsir","Dusel","Blok"], answer: 3},
+    {q: "Karya seni rupa yang diciptakan dengan tujuan keindahan saja disebut…", options: ["Seni rupa terapan","Seni rupa murni","Seni rupa dekoratif","Seni rupa kontemporer"], answer: 1},
+    {q: "Alat untuk menggambar dengan cat air adalah…", options: ["Spidol","Kuas","Pensil","Krayon"], answer: 1},
+    {q: "Patung termasuk karya seni rupa…", options: ["2 dimensi","3 dimensi","Terapan","Dekoratif"], answer: 1},
+    {q: "Contoh karya seni rupa dua dimensi adalah…", options: ["Vas bunga","Lukisan","Patung","Meja"], answer: 1},
+    {q: "Garis yang menunjukkan kesan tegak dan kokoh adalah…", options: ["Garis lengkung","Garis horizontal","Garis vertikal","Garis putus-putus"], answer: 2},
+    {q: "Warna merah, kuning, biru disebut warna…", options: ["Sekunder","Primer","Tersier","Netral"], answer: 1},
+    {q: "Seni rupa terapan berfungsi…", options: ["Hanya untuk hiasan","Memenuhi kebutuhan hidup","Sebagai mainan","Untuk latihan"], answer: 1},
+    {q: "Teknik melukis dengan sapuan kuas tipis berlapis-lapis disebut…", options: ["Aquarel","Plakat","Pointilis","Dusel"], answer: 0},
+    {q: "Bangunan rumah adat termasuk seni rupa…", options: ["Murni","Terapan","Dekoratif","Kontemporer"], answer: 1},
+    {q: "Teknik memadukan warna dengan jari, tisu atau kapas disebut…", options: ["Dusel","Aquarel","Plakat","Blok"], answer: 0},
+    {q: "Seni kriya termasuk karya seni rupa…", options: ["Murni","Terapan","Dekoratif","Kontemporer"], answer: 1},
+    {q: "Lukisan Monalisa dibuat oleh…", options: ["Leonardo da Vinci","Michelangelo","Van Gogh","Picasso"], answer: 0},
+    {q: "Wayang kulit termasuk seni rupa…", options: ["2 dimensi","3 dimensi","Dekoratif","Kontemporer"], answer: 0},
+    {q: "Keramik termasuk karya seni rupa…", options: ["2 dimensi","3 dimensi","Murni","Dekoratif"], answer: 1},
+    {q: "Kaligrafi termasuk seni rupa…", options: ["Terapan","Murni","Dekoratif","Kontemporer"], answer: 2},
+    {q: "Teknik menggambar arsir adalah…", options: ["Menggunakan titik-titik","Menggunakan garis-garis sejajar","Menggunakan warna rata","Menghapus dengan tisu"], answer: 1},
+    {q: "Alat untuk menghapus gambar pensil adalah…", options: ["Penghapus","Kuas","Cutter","Penggaris"], answer: 0},
+    {q: "Batik termasuk seni rupa…", options: ["Terapan","Murni","Dekoratif","Kontemporer"], answer: 0},
+    {q: "Unsur seni rupa yang membuat benda tampak memiliki volume adalah…", options: ["Garis","Ruang","Warna","Tekstur"], answer: 1},
+    {q: "Seni rupa kontemporer berarti…", options: ["Seni rupa tradisional","Seni rupa masa kini","Seni rupa dekoratif","Seni rupa terapan"], answer: 1},
+    {q: "Pameran seni rupa adalah kegiatan untuk…", options: ["Membeli barang","Menjual makanan","Memamerkan karya seni","Menggambar"], answer: 2}
+  ];
+
+  let score = 0, playerNama = "", playerKelas = "";
+
+  function startQuiz() {
+    playerNama = document.getElementById("nama").value || "Anonim";
+    playerKelas = document.getElementById("kelas").value || "-";
+    document.getElementById("start-screen").classList.add("hidden");
+    document.getElementById("quiz-container").classList.remove("hidden");
+    renderQuestions();
+  }
+
+  function renderQuestions() {
+    let container = document.getElementById("questions");
+    container.innerHTML = "";
+    questions.forEach((q, index) => {
+      let opts = q.options.map((opt, i) =>
+        `<label class="block px-3 py-2 rounded-xl border cursor-pointer hover:bg-purple-100 text-sm sm:text-base">
+          <input type="radio" name="q${index}" value="${i}" class="mr-2"> ${opt}
+        </label>`).join("");
+      container.innerHTML += `
+        <div class="p-3 sm:p-4 bg-white rounded-xl shadow">
+          <p class="font-semibold mb-2 text-sm sm:text-base">${index+1}. ${q.q}</p>
+          ${opts}
+        </div>`;
+    });
+  }
+
+  function finishQuiz() {
+    score = 0;
+    questions.forEach((q, i) => {
+      let selected = document.querySelector(`input[name="q${i}"]:checked`);
+      if (selected && parseInt(selected.value) === q.answer) score += 100 / questions.length;
+    });
+    score = Math.round(score);
+    showFinalScore();
+  }
+
+  function showFinalScore() {
+    document.getElementById("quiz-container").classList.add("hidden");
+    document.getElementById("playerName").textContent = playerNama;
+    document.getElementById("playerClass").textContent = "Kelas " + playerKelas;
+    document.getElementById("finalScore").textContent = score;
+
+    let motivasi = "";
+    if (score === 100) motivasi = "Selamat, pertahankan terus ya!";
+    else if (score > 50) motivasi = "Baguuus!";
+    else if (score > 20) motivasi = "Semangat dicari lagi yg salahnya!";
+    else motivasi = "Ayo gengs!";
+    document.getElementById("motivasi").textContent = motivasi;
+
+    document.getElementById("score-overlay").classList.remove("hidden");
+    startConfetti();
+  }
+
+  function resetQuiz() {
+    score = 0;
+    document.getElementById("score-overlay").classList.add("hidden");
+    document.getElementById("start-screen").classList.remove("hidden");
+  }
+
+  // Konfeti animasi
+  function startConfetti() {
+    var duration = 3 * 1000;
+    var end = Date.now() + duration;
+    (function frame() {
+      confetti({particleCount: 5, angle: 60, spread: 55, origin: {x: 0}});
+      confetti({particleCount: 5, angle: 120, spread: 55, origin: {x: 1}});
+      if (Date.now() < end) requestAnimationFrame(frame);
+    })();
+  }
+</script>
+</body>
+</html>
